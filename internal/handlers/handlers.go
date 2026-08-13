@@ -12,15 +12,7 @@ import (
 )
 
 func IndexHandler(w http.ResponseWriter, r *http.Request) {
-	file, err := os.Open("index.html")
-	if err != nil {
-		log.Printf("ошибка открытия index.html: %v", err)
-		http.Error(w, "не удалось прочитать index.html", http.StatusInternalServerError)
-		return
-	}
-	defer file.Close()
-
-	http.ServeContent(w, r, "index.html", time.Now(), file)
+	http.ServeFile(w, r, "index.html")
 }
 
 func UploadHandler(w http.ResponseWriter, r *http.Request) {
@@ -31,14 +23,14 @@ func UploadHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
 		log.Printf("ошибка парсинга формы: %v", err)
-		http.Error(w, "ошибка парсинга формы", http.StatusBadRequest)
+		http.Error(w, "ошибка парсинга формы", http.StatusInternalServerError)
 		return
 	}
 
 	file, header, err := r.FormFile("myFile")
 	if err != nil {
 		log.Printf("ошибка получения файла из формы: %v", err)
-		http.Error(w, "файл не найден в форме", http.StatusBadRequest)
+		http.Error(w, "файл не найден в форме", http.StatusInternalServerError)
 		return
 	}
 	defer file.Close()
@@ -83,4 +75,11 @@ func UploadHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(result))
+
+	w.Header().Set("Context-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write([]byte(result)); err != nil {
+		log.Printf("ошибка при записи ответа клиенту: %v", err)
+		return
+	}
 }
